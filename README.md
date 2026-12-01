@@ -45,6 +45,10 @@ As partidas de demonstração usam nomes e ações fictícias. A linha do tempo 
 
 Os padrões criacionais Singleton e Builder, um estrutural Adapter e um comportamental Command estão explicados em [doc/design-patterns.md](doc/design-patterns.md).
 
+## Apresentação do seminário
+
+O arquivo HTML da apresentação sobre NSQ está em [apresentacao/seminario_nsq.html](apresentacao/seminario_nsq.html). Baixe-o e abra no navegador para apresentar os slides.
+
 ## Fluxo
 
 Interface → comando da jogada → Adapter → tópico NSQ match-events → canais timeline e statistics → atualização do replay, placar e estatísticas.

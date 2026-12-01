@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NSQ — Mensageria sem complicação | Isaac Mota</title>
+<style>
+:root{--bg:#08101d;--panel:#111f32;--panel2:#162942;--line:#2b405c;--txt:#eff6ff;--muted:#b2c1d4;--cyan:#5ce3d2;--blue:#78aaff;--green:#8ee0a9;--orange:#ffc477}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,Segoe UI,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 85% 12%,#1b526044,transparent 40%),radial-gradient(ellipse at 5% 90%,#174c4840,transparent 42%)}
+.deck{height:100%;position:relative}.slide{position:absolute;inset:0;padding:6vh 8vw 9vh;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(25px);pointer-events:none;transition:.3s;overflow:auto}.slide.active{opacity:1;transform:none;pointer-events:auto}
+.eyebrow{font-size:12px;color:var(--cyan);font-weight:800;letter-spacing:.17em;text-transform:uppercase;margin-bottom:17px}
+h1{font-size:clamp(48px,7vw,92px);line-height:.98;letter-spacing:-.055em;margin:0 0 22px}h2{font-size:clamp(32px,4vw,54px);line-height:1.08;letter-spacing:-.04em;margin:0 0 20px}h3{font-size:clamp(18px,1.7vw,23px);margin:0 0 8px}
+p{font-size:clamp(16px,1.5vw,20px);line-height:1.55;color:var(--muted);margin:0 0 13px;max-width:950px}.accent{color:var(--cyan)}.sub{font-size:clamp(19px,2vw,26px);max-width:790px}
+.hero{font-size:clamp(80px,12vw,150px);font-weight:900;letter-spacing:-.1em;line-height:.9;color:transparent;-webkit-text-stroke:2px var(--cyan);margin:14px 0 24px}
+.meta{display:flex;gap:20px;flex-wrap:wrap;margin-top:32px;color:var(--muted);font-size:14px}.meta span{border-left:2px solid var(--cyan);padding-left:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:12px}.grid.two{grid-template-columns:repeat(2,1fr)}
+.card{background:linear-gradient(145deg,#172943,#101b2d);border:1px solid var(--line);border-radius:18px;padding:21px;min-height:150px}.card p{font-size:clamp(14px,1.2vw,17px);margin:0}.tag{font-size:11px;color:var(--cyan);letter-spacing:.13em;text-transform:uppercase;font-weight:800;margin-bottom:10px}
+.callout{background:#102a35;border-left:3px solid var(--cyan);border-radius:0 12px 12px 0;padding:15px 19px;margin-top:18px;color:#d9f1f0;font-size:clamp(15px,1.3vw,18px);line-height:1.5;max-width:970px}
+.flow{display:grid;grid-template-columns:1fr 50px 1.2fr 50px 1fr;align-items:center;gap:10px;margin:20px 0}
+.node{background:var(--panel2);border:1px solid #3a5677;border-radius:16px;padding:20px;text-align:center}.node .emoji{font-size:30px;margin-bottom:8px}.node p{font-size:14px;margin:7px 0 0}.arrow{font-size:30px;color:var(--cyan);text-align:center}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.step{padding:18px;border-top:3px solid var(--cyan);background:var(--panel);border-radius:0 0 14px 14px}.step b{font-size:22px;display:block;margin-bottom:7px}.step p{font-size:15px;margin:0}
+.demo{background:#0d1929;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}.demohead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px}.status{color:var(--green);font-size:12px;font-weight:800}
+.demogrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:center}.dnode{background:#172943;border:1px solid #3a5677;border-radius:13px;padding:17px;text-align:center;min-height:110px}.dnode b{display:block;margin:7px 0}.dnode small{color:var(--muted);font-size:12px}.dactions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:9px;padding:10px 15px;background:var(--cyan);color:#07151a;font-weight:800;cursor:pointer}.secondary,.ctrl{background:#1a2c44;color:#e2edfb;border:1px solid #405675}.log{font:12px ui-monospace,monospace;color:#a9bfd7;line-height:1.7;margin-top:12px;min-height:40px}
+.notes{display:none;background:#111e30;border:1px dashed #526d8e;border-radius:12px;padding:14px 17px;margin-top:18px;font-size:14px;line-height:1.55;color:#d7e4f4}.notes.show{display:block}.notes b{color:var(--orange)}
+ul{padding-left:23px;color:var(--muted);font-size:clamp(16px,1.4vw,19px);line-height:1.65}li{margin:6px 0}.refs a{color:#83eadd;text-decoration:none;overflow-wrap:anywhere}.refs li{font-size:15px}
+.pills{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.pill{background:#14253b;border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:13px;color:#d3e3f5}
+.footer{position:fixed;bottom:0;left:0;right:0;height:53px;padding:0 4vw;display:flex;align-items:center;justify-content:space-between;color:#8093ac;font-size:12px;background:linear-gradient(transparent,#08101df0);z-index:4}.controls{display:flex;align-items:center;gap:8px}.ctrl{padding:7px 10px}.counter{min-width:55px;text-align:center}.progress{position:fixed;bottom:0;left:0;height:3px;background:var(--cyan);z-index:5;transition:width .25s}
+@media(max-width:760px){.slide{padding:5vh 6vw 10vh}.grid,.grid.two,.steps,.demogrid{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:6px}.arrow{transform:rotate(90deg);font-size:22px}.card{min-height:0}}
+@media print{html,body{overflow:visible;height:auto}.slide{position:relative;opacity:1;transform:none;min-height:100vh;page-break-after:always}.footer,.progress,.controls{display:none}.notes{display:block}}
+
+.compact h2{font-size:clamp(26px,3vw,40px);margin-bottom:12px}
+.ns{background:#f4f5f7;color:#222;border-radius:10px;border:1px solid #c9ced6;overflow:hidden;font-family:system-ui,sans-serif;font-size:13px;margin-top:8px;box-shadow:0 12px 40px #0008}
+.nsbar{background:#222;color:#bbb;display:flex;gap:18px;align-items:center;padding:8px 14px;font-size:13px}.nsbar b{color:#fff;font-size:15px;margin-right:8px}.nsbar em{margin-left:auto;font-style:normal;font-size:11px;color:#888}
+.nsbody{padding:12px 14px}.nspath{font-size:15px;margin-bottom:8px;color:#555}.nspath b{color:#111}
+.nsbtns{display:flex;gap:6px;margin-bottom:10px}.nsbtns span{border:1px solid #bbb;background:#fff;border-radius:4px;padding:3px 9px;font-size:11px}.nsbtns .del{color:#b52a2a;border-color:#d99}
+.tw{overflow-x:auto}.ns table{border-collapse:collapse;width:100%;min-width:640px;background:#fff;margin-bottom:8px}.ns th,.ns td{border:1px solid #dde1e7;padding:6px 9px;text-align:left;white-space:nowrap}.ns th{background:#eceff3;font-weight:700;font-size:12px}.ns .badge{background:#5cb85c;color:#fff;border-radius:3px;padding:1px 6px;font-size:10px}
+.mk{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#ff8a1f;color:#fff;font:700 10px system-ui,sans-serif;font-style:normal;margin-left:5px;vertical-align:middle}
+.leg{display:grid;grid-template-columns:repeat(2,1fr);gap:7px 26px;margin-top:14px}.leg div{font-size:clamp(13px,1.1vw,15px);line-height:1.45;color:var(--muted)}.leg b{color:var(--txt)}.leg .mk{margin:0 7px 0 0}
+.cap{font-size:12px!important;color:#8093ac!important;margin:8px 0 0!important}
+.life{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.stage{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cyan);border-radius:0 0 14px 14px;padding:16px}.stage h3{font-size:18px}.stage p{font-size:14px;margin:0 0 10px}
+.chip{display:inline-block;font:12px ui-monospace,monospace;padding:3px 8px;border-radius:6px;margin:2px 4px 2px 0;background:#0d1929;border:1px solid #405675;color:#d3e3f5}.chip.up{color:var(--green)}.chip.down{color:var(--orange)}
+@media(max-width:760px){.leg,.life{grid-template-columns:1fr}}
+
+.code{background:#0a1220;border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:clamp(11px,1.05vw,14px)/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#d3e3f5;white-space:pre;overflow-x:auto;margin:0}
+.code .c{color:#6f87a6}.code .k{color:var(--blue)}.code .s{color:var(--green)}.code .h{color:var(--orange)}
+.codecard{min-width:0}.codecard .tag{margin-bottom:8px}
+</style></head>
+<body><main class="deck">
+<section class="slide active">
+ <div class="eyebrow">Seminário • Sistemas distribuídos</div><div class="hero">NSQ</div>
+ <h1>Como sistemas<br><span class="accent">conversam sem depender</span><br>uns dos outros?</h1>
+ <p class="sub">Uma forma de enviar informações entre programas, mesmo quando eles não estão trabalhando ao mesmo tempo.</p>
+ <div class="meta"><span>Isaac Carvalho da Mota</span><span>24 de novembro de 2026</span><span>10 minutos</span></div>
+ <div class="notes"><b>Fala • 35 segundos</b><br>“Vou explicar o NSQ usando exemplos do dia a dia. A ideia é entender por que ele existe, como uma mensagem percorre o sistema e em quais situações isso pode ajudar.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">01 • O problema</div><h2>Imagine uma loja virtual.</h2>
+ <p>Quando alguém compra um produto, várias coisas precisam acontecer:</p>
+ <div class="grid">
+  <div class="card"><div class="tag">Etapa 1</div><h3>Registrar o pedido</h3><p>O sistema confirma que a compra foi feita.</p></div>
+  <div class="card"><div class="tag">Etapa 2</div><h3>Atualizar o estoque</h3><p>A quantidade disponível precisa ser reduzida.</p></div>
+  <div class="card"><div class="tag">Etapa 3</div><h3>Avisar o cliente</h3><p>Um e-mail ou notificação confirma a compra.</p></div>
+ </div>
+ <div class="callout">Se o serviço de e-mail estiver fora do ar, será que a loja deveria deixar de registrar a compra? <strong>Não necessariamente.</strong></div>
+ <div class="notes"><b>Fala • 55 segundos</b><br>“Pensem em uma loja virtual. Uma compra pode disparar várias tarefas. Se o serviço de e-mail estiver lento ou fora do ar, não seria bom impedir o registro do pedido por causa disso. É aí que entra a mensageria: separar o registro da compra das tarefas que acontecem depois.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">02 • A ideia da mensageria</div><h2>Em vez de ligar um sistema ao outro…</h2>
+ <div class="grid two">
+  <div class="card"><div class="tag">Sem mensageria</div><h3>Um chama o outro</h3><p>O sistema de pedidos precisa procurar os outros serviços e esperar suas respostas. Se um deles falhar, pode atrapalhar o processo.</p></div>
+  <div class="card"><div class="tag">Com mensageria</div><h3>Deixa um recado</h3><p>O sistema registra uma mensagem em um intermediário. Os outros serviços pegam esse recado quando estiverem prontos.</p></div>
+ </div>
+ <div class="callout">Pense em uma caixa de entrada compartilhada: alguém deixa um recado e quem precisa dele consulta depois.</div>
+ <div class="notes"><b>Fala • 55 segundos</b><br>“Mensageria funciona como uma caixa de recados. O programa que tem uma informação deixa uma mensagem. Os programas interessados consultam e trabalham nela depois. Assim, quem envia não precisa conhecer todos os detalhes de quem vai receber.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">03 • Conhecendo o NSQ</div><h2>Então, o que é <span class="accent">NSQ?</span></h2>
+ <p>O NSQ é uma ferramenta de código aberto que ajuda diferentes programas a trocar mensagens de forma organizada.</p>
+ <div class="steps">
+  <div class="step"><b>Recebe</b><p>Um programa envia uma mensagem, por exemplo: “pedido criado”.</p></div>
+  <div class="step"><b>Organiza</b><p>O NSQ guarda e encaminha essa mensagem para os grupos interessados.</p></div>
+  <div class="step"><b>Entrega</b><p>Os programas responsáveis recebem a mensagem e executam suas tarefas.</p></div>
+ </div>
+ <div class="callout">O NSQ foi criado na Bitly, é escrito em Go e tem código aberto. Seu objetivo é facilitar a troca de mensagens entre serviços.</div>
+ <div class="notes"><b>Fala • 50 segundos</b><br>“O NSQ é uma ferramenta que faz esse papel de intermediário. Um programa envia a mensagem, o NSQ organiza e entrega para os programas que precisam dela. Ele surgiu na Bitly, é desenvolvido em Go e é disponibilizado como código aberto.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">04 • Como funciona</div><h2>O caminho de uma mensagem</h2>
+ <div class="flow">
+  <div class="node"><div class="emoji">🛒</div><strong>Quem envia</strong><p>O sistema da loja avisa: “pedido criado”.</p></div>
+  <div class="arrow">→</div>
+  <div class="node"><div class="emoji">📨</div><strong>NSQ</strong><p>Recebe a informação e organiza a entrega.</p></div>
+  <div class="arrow">→</div>
+  <div class="node"><div class="emoji">📦</div><strong>Quem recebe</strong><p>Estoque, financeiro ou notificações agem sobre o pedido.</p></div>
+ </div>
+ <p>O sistema que enviou a mensagem não precisa esperar cada tarefa terminar.</p>
+ <div class="callout">É como postar uma carta: quem envia não precisa acompanhar pessoalmente cada etapa da entrega.</div>
+ <div class="notes"><b>Fala • 55 segundos</b><br>“O caminho é simples: o sistema da loja envia a informação, o NSQ recebe e depois entrega para os serviços interessados. O sistema que registrou o pedido pode continuar seu trabalho, enquanto as outras tarefas acontecem em segundo plano.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">05 • Peças principais</div><h2>Três nomes que você precisa conhecer.</h2>
+ <div class="grid">
+  <div class="card"><div class="tag">O trabalhador</div><h3>nsqd</h3><p>É o componente que recebe as mensagens e faz a entrega aos programas que estão esperando por elas.</p></div>
+  <div class="card"><div class="tag">O guia</div><h3>nsqlookupd</h3><p>Ajuda os programas a descobrir onde estão os servidores que possuem determinado assunto.</p></div>
+  <div class="card"><div class="tag">O painel</div><h3>nsqadmin</h3><p>É uma página na web para acompanhar o que está acontecendo e administrar o NSQ.</p></div>
+ </div>
+ <div class="callout">Uma comparação: <strong>nsqd</strong> entrega os recados, <strong>nsqlookupd</strong> informa onde encontrá-los e <strong>nsqadmin</strong> permite acompanhar o serviço.</div>
+ <div class="notes"><b>Fala • 1 minuto</b><br>“Existem três nomes principais. O nsqd é quem recebe e entrega as mensagens. O nsqlookupd ajuda os consumidores a encontrar onde está o assunto que procuram. E o nsqadmin é o painel visual para acompanhar o funcionamento. Não precisa decorar os nomes agora; o importante é entender o papel de cada um.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">06 • Organização</div><h2>Assunto e fila: qual a diferença?</h2>
+ <p>No NSQ, as mensagens são organizadas por assunto e podem seguir para diferentes grupos.</p>
+ <div class="grid two">
+  <div class="card"><div class="tag">Topic = assunto</div><h3>“Pedidos”</h3><p>É o tema da mensagem. Tudo que fala sobre pedidos pode ser publicado nesse tópico.</p></div>
+  <div class="card"><div class="tag">Channel = fila de trabalho</div><h3>“Estoque” e “Financeiro”</h3><p>São grupos diferentes que recebem o assunto e fazem tarefas diferentes com ele.</p></div>
+ </div>
+ <div class="callout">Exemplo: o tópico “pedidos” pode alimentar um canal de estoque e outro de financeiro. Cada canal recebe seu próprio fluxo de mensagens.</div>
+ <div class="notes"><b>Fala • 1 minuto</b><br>“Dois termos aparecem bastante na documentação. Topic significa assunto: por exemplo, pedidos. Channel é como uma fila para um grupo que vai trabalhar naquele assunto. Podemos ter um canal para estoque e outro para financeiro. Cada canal recebe suas próprias mensagens. Se houver vários trabalhadores dentro do mesmo canal, eles dividem as tarefas entre si.”</div>
+</section>
+
+<section class="slide compact">
+ <div class="eyebrow">07 • Acompanhando no painel</div><h2>Onde a mensagem “mora” em cada momento?</h2>
+ <p>O nsqadmin não mostra o texto da mensagem: ele mostra <strong style="color:#fff">em que etapa</strong> as mensagens estão, por meio de contadores. Veja o que muda com cada evento:</p>
+ <div class="life">
+  <div class="stage"><h3>1. Na fila</h3><p>A loja publica “pedido criado”. A mensagem espera no canal.</p><span class="chip up">Depth +1</span><span class="chip up">Messages +1</span></div>
+  <div class="stage"><h3>2. Entregue</h3><p>O nsqd entrega a um programa do canal. Ele começa a trabalhar nela.</p><span class="chip down">Depth −1</span><span class="chip up">In-Flight +1</span></div>
+  <div class="stage"><h3>3. Concluída</h3><p>O programa avisa que terminou (FIN). A mensagem sai do sistema.</p><span class="chip down">In-Flight −1</span><span class="chip up">Finished +1</span></div>
+  <div class="stage"><h3>4. Voltou à fila</h3><p>Deu erro ou demorou demais: ela volta para uma nova tentativa.</p><span class="chip down">In-Flight −1</span><span class="chip up">Depth +1</span><span class="chip up">Requeued +1</span><span class="chip up">Timed Out +1</span></div>
+ </div>
+ <div class="callout"><strong>Deferred</strong> é um caso à parte: o programa pede para tentar de novo só mais tarde, e a mensagem fica “guardada” até o prazo acabar.</div>
+ <div class="notes"><b>Fala • 1 minuto e 10 segundos</b><br>“Aqui está o ponto principal do painel: ele não mostra o conteúdo do pedido, mostra onde cada mensagem está. Ao ser publicada, ela entra na fila e o Depth sobe. Quando um programa recebe, ela passa para In-Flight, que significa ‘em andamento’. Se o programa confirma, a mensagem termina. Se der erro ou demorar demais, ela volta para a fila, e aí sobem o Requeued e, no caso de demora, o Timed Out.”</div>
+</section>
+
+<section class="slide compact">
+ <div class="eyebrow">08 • O painel por dentro: tópico e canais</div><h2>Lendo a tela do tópico “pedidos”</h2>
+ <div class="ns">
+  <div class="nsbar"><b>NSQ</b><span>Streams</span><span>Lookup</span><span>Nodes</span><em>localhost:4171</em></div>
+  <div class="nsbody">
+   <div class="nspath">Streams / <b>pedidos</b></div>
+   <div class="nsbtns"><span>Pause Topic</span><span>Empty Topic</span><span class="del">Delete Topic</span></div>
+   <div class="tw"><table>
+    <tr><th>Channel</th><th>Depth<i class="mk">1</i></th><th>Memory + Disk<i class="mk">2</i></th><th>In-Flight<i class="mk">3</i></th><th>Deferred<i class="mk">4</i></th><th>Requeued<i class="mk">5</i></th><th>Timed Out<i class="mk">6</i></th><th>Messages<i class="mk">7</i></th><th>Connections<i class="mk">8</i></th></tr>
+    <tr><td><strong>estoque</strong></td><td>3</td><td>3 + 0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1.285</td><td>2</td></tr>
+    <tr><td><strong>financeiro</strong></td><td>0</td><td>0 + 0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.285</td><td>1</td></tr>
+   </table></div>
+  </div>
+ </div>
+ <p class="cap">Ilustração recriada a partir da estrutura do nsqadmin; o visual exato pode variar conforme a versão.</p>
+ <div class="leg">
+  <div><i class="mk">1</i><b>Depth</b> — mensagens esperando para serem entregues (a fila de espera).</div>
+  <div><i class="mk">2</i><b>Memory + Disk</b> — onde essa espera fica guardada: memória + disco.</div>
+  <div><i class="mk">3</i><b>In-Flight</b> — já entregues a um programa, ainda sem resposta.</div>
+  <div><i class="mk">4</i><b>Deferred</b> — adiadas de propósito, ainda indisponíveis.</div>
+  <div><i class="mk">5</i><b>Requeued</b> — total de vezes que voltaram à fila (erro, demora ou pedido).</div>
+  <div><i class="mk">6</i><b>Timed Out</b> — vezes que voltaram porque o programa não respondeu a tempo.</div>
+  <div><i class="mk">7</i><b>Messages</b> — total de mensagens novas recebidas desde que o nó iniciou.</div>
+  <div><i class="mk">8</i><b>Connections</b> — quantos programas estão lendo esse canal.</div>
+ </div>
+ <div class="notes"><b>Fala • 1 minuto</b><br>“Esta é a tela de um tópico, aqui chamado ‘pedidos’. Cada linha é um canal: estoque e financeiro. Reparem que os dois têm o mesmo total de Messages, porque cada canal recebe uma cópia do que chega no tópico. Mas o estoque tem 3 mensagens aguardando e 1 em andamento, enquanto o financeiro está em dia. Já o Connections mostra quantos programas estão lendo cada canal.”</div>
+</section>
+
+<section class="slide compact">
+ <div class="eyebrow">09 • O painel por dentro: quem consome</div><h2>E quem está trabalhando nas mensagens?</h2>
+ <div class="ns">
+  <div class="nsbar"><b>NSQ</b><span>Streams</span><span>Lookup</span><span>Nodes</span><em>localhost:4171</em></div>
+  <div class="nsbody">
+   <div class="nspath">Streams / pedidos / <b>estoque</b></div>
+   <div class="tw"><table>
+    <tr><th>Client Host<i class="mk">1</i></th><th>Protocol<i class="mk">2</i></th><th>Attributes<i class="mk">3</i></th><th>NSQd Host<i class="mk">4</i></th><th>In-Flight<i class="mk">5</i></th><th>Ready Count<i class="mk">6</i></th><th>Finished<i class="mk">7</i></th><th>Requeued<i class="mk">8</i></th><th>Messages<i class="mk">9</i></th><th>Connected<i class="mk">10</i></th></tr>
+    <tr><td>worker-estoque-1</td><td>V2 (go-nsq/1.1.0)</td><td><span class="badge">TLS</span></td><td>10.0.0.5:4150</td><td>1</td><td>10</td><td>640</td><td>1</td><td>642</td><td>2h 14m</td></tr>
+    <tr><td>worker-estoque-2</td><td>V2 (go-nsq/1.1.0)</td><td><span class="badge">TLS</span></td><td>10.0.0.5:4150</td><td>0</td><td>10</td><td>641</td><td>0</td><td>641</td><td>2h 14m</td></tr>
+   </table></div>
+  </div>
+ </div>
+ <p class="cap">Ilustração recriada a partir da estrutura do nsqadmin; os valores são fictícios.</p>
+ <div class="leg">
+  <div><i class="mk">1</i><b>Client Host</b> — identificação do programa conectado.</div>
+  <div><i class="mk">2</i><b>Protocol</b> — versão do protocolo e da biblioteca usada.</div>
+  <div><i class="mk">3</i><b>Attributes</b> — estado de segurança da conexão (TLS e AUTH).</div>
+  <div><i class="mk">4</i><b>NSQd Host</b> — endereço do nsqd ao qual ele está ligado.</div>
+  <div><i class="mk">5</i><b>In-Flight</b> — mensagens entregues a ele, aguardando resposta.</div>
+  <div><i class="mk">6</i><b>Ready Count</b> — máximo de mensagens que ele aceita receber ao mesmo tempo.</div>
+  <div><i class="mk">7</i><b>Finished</b> — mensagens que ele confirmou como concluídas.</div>
+  <div><i class="mk">8</i><b>Requeued</b> — mensagens que ele devolveu para a fila.</div>
+  <div><i class="mk">9</i><b>Messages</b> — total de mensagens entregues a ele.</div>
+  <div><i class="mk">10</i><b>Connected</b> — há quanto tempo ele está conectado.</div>
+ </div>
+ <div class="notes"><b>Fala • 50 segundos</b><br>“Dentro do canal, o painel lista cada programa que está consumindo. Dá para ver quantas mensagens cada um já concluiu, quantas devolveu e quantas está processando agora. O Ready Count é o limite de mensagens simultâneas que o programa aceita. Aqui, os dois trabalhadores do estoque dividem as mensagens do canal: por isso os números de cada um são parecidos.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">10 • Demonstração visual</div><h2>Vamos acompanhar um pedido?</h2>
+ <p>Imagine que a compra número 1042 acabou de ser realizada.</p>
+ <div class="demo">
+  <div class="demohead"><strong>Evento: pedido criado</strong><span class="status" id="status">● AGUARDANDO</span></div>
+  <div class="demogrid">
+   <div class="dnode"><div style="font-size:27px">🛒</div><b>Loja virtual</b><small>Envia a notícia da compra</small></div>
+   <div class="dnode"><div style="font-size:27px">📨</div><b>NSQ</b><small>Recebe e encaminha o recado</small></div>
+   <div class="dnode"><b>📦 Estoque</b><small>Atualiza a quantidade</small><hr style="border:0;border-top:1px solid #405675;margin:12px 0"><b>✉️ Notificações</b><small>Envia confirmação ao cliente</small></div>
+  </div>
+  <div class="dactions"><button id="run">▶ Simular compra</button><button class="secondary" id="reset">Reiniciar</button><span style="font-size:12px;color:var(--muted)">Animação ilustrativa</span></div>
+  <div class="log" id="log">Aguardando uma compra…</div>
+ </div>
+ <div class="notes"><b>Fala • 1 minuto e 15 segundos</b><br>“Vamos imaginar a compra 1042. A loja avisa ao NSQ que um pedido foi criado. O NSQ encaminha essa informação. O estoque atualiza a quantidade e o serviço de notificações envia a confirmação ao cliente. Reparem: a loja não precisou chamar cada serviço diretamente. Esta é uma simulação visual do conceito, não uma execução real do software.”</div>
+</section>
+
+<section class="slide compact">
+ <div class="eyebrow">11 • Na prática: colocando para rodar</div><h2>Três comandos para subir e um para enviar</h2>
+ <div class="grid two">
+  <div class="codecard"><div class="tag">Terminal • subir os componentes</div><pre class="code"><span class="c"># 1. o guia</span>
+<span class="k">nsqlookupd</span>
+
+<span class="c"># 2. o trabalhador</span>
+<span class="k">nsqd</span> --lookupd-tcp-address=127.0.0.1:4160
+
+<span class="c"># 3. o painel (abre em localhost:4171)</span>
+<span class="k">nsqadmin</span> --lookupd-http-address=127.0.0.1:4161</pre></div>
+  <div class="codecard"><div class="tag">Terminal • enviar uma mensagem</div><pre class="code"><span class="c"># publica "pedido criado" no tópico "pedidos"</span>
+<span class="k">curl</span> -d <span class="s">'{"pedido": 1042}'</span> \
+  <span class="s">'http://127.0.0.1:4151/pub?topic=<span class="h">pedidos</span>'</span></pre>
+  <p style="margin-top:12px;font-size:14px">O envio é só uma chamada HTTP para o nsqd. Qualquer linguagem consegue fazer isso.</p></div>
+ </div>
+ <div class="callout">Depois de enviar, abra o nsqadmin: o tópico <strong>pedidos</strong> aparece com Messages = 1. Como ainda não existe um canal lendo, a mensagem fica guardada no tópico, esperando.</div>
+ <div class="notes"><b>Fala • 50 segundos</b><br>“Para ver isso funcionando, são três programas: o nsqlookupd, o nsqd e o nsqadmin. Depois, um único comando envia uma mensagem para o tópico pedidos, usando HTTP. Se abrirmos o painel, o tópico aparece lá com a mensagem guardada, esperando alguém consumir.”</div>
+</section>
+
+<section class="slide compact">
+ <div class="eyebrow">12 • Na prática: em código</div><h2>Quem envia e quem recebe, em Go</h2>
+ <div class="grid two">
+  <div class="codecard"><div class="tag">Loja • envia o recado</div><pre class="code"><span class="k">config</span> := nsq.NewConfig()
+<span class="k">producer</span>, _ := nsq.NewProducer(
+    <span class="s">"127.0.0.1:4150"</span>, config)
+
+<span class="c">// envia e segue a vida</span>
+producer.Publish(<span class="s"><span class="h">"pedidos"</span></span>,
+    []byte(<span class="s">`{"pedido": 1042}`</span>))</pre></div>
+  <div class="codecard"><div class="tag">Estoque • recebe e trabalha</div><pre class="code"><span class="k">config</span> := nsq.NewConfig()
+<span class="k">consumer</span>, _ := nsq.NewConsumer(
+    <span class="s"><span class="h">"pedidos"</span></span>, <span class="s"><span class="h">"estoque"</span></span>, config)
+
+consumer.AddHandler(nsq.HandlerFunc(
+  <span class="k">func</span>(m *nsq.Message) <span class="k">error</span> {
+    fmt.Println(<span class="s">"Atualizando estoque:"</span>,
+        <span class="k">string</span>(m.Body))
+    <span class="k">return nil</span> <span class="c">// deu certo: Finished +1</span>
+    <span class="c">// return err → volta à fila: Requeued +1</span>
+}))
+
+consumer.ConnectToNSQLookupd(<span class="s">"127.0.0.1:4161"</span>)</pre></div>
+ </div>
+ <div class="callout"><strong>"pedidos"</strong> é o <em>topic</em> e <strong>"estoque"</strong> é o <em>channel</em>. O retorno da função decide se a mensagem termina ou volta para a fila: são os mesmos contadores que vimos no painel.</div>
+ <p class="cap">Exemplo simplificado (sem imports e sem tratamento de erros), usando a biblioteca oficial go-nsq.</p>
+ <div class="notes"><b>Fala • 1 minuto</b><br>“Em código é bem direto. A loja cria um produtor e publica no tópico pedidos. O estoque cria um consumidor informando o tópico e o canal, e define uma função que será chamada a cada mensagem. Se a função terminar sem erro, a mensagem é concluída. Se devolver um erro, ela volta para a fila e tenta de novo. Isso explica os contadores Finished e Requeued do painel. Este é um exemplo simplificado, sem tratamento completo de erros.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">13 • Pontos positivos e cuidados</div><h2>O que ele facilita — e o que exige atenção?</h2>
+ <div class="grid two">
+  <div class="card"><div class="tag">Vantagens</div><h3>Por que usar?</h3><p>• Separa os sistemas.<br>• Permite fazer tarefas em segundo plano.<br>• Ajuda a lidar com momentos de muito movimento.<br>• Diferentes serviços podem receber o mesmo assunto.</p></div>
+  <div class="card"><div class="tag">Cuidados</div><h3>O que observar?</h3><p>• Uma mensagem pode chegar mais de uma vez.<br>• É preciso tratar erros e novas tentativas.<br>• Não se deve presumir uma ordem geral de entrega.<br>• É necessário configurar e monitorar o ambiente.</p></div>
+ </div>
+ <div class="callout">Exemplo prático: se uma mensagem chegar duas vezes, o sistema deve evitar cobrar o cliente duas vezes pelo mesmo pedido.</div>
+ <div class="notes"><b>Fala • 1 minuto</b><br>“A grande vantagem é separar responsabilidades e permitir que cada serviço trabalhe no seu ritmo. Mas existe um cuidado importante: em caso de falha, uma mensagem pode ser entregue novamente. Por isso, o sistema que recebe precisa verificar se aquela tarefa já foi feita, para não repetir uma cobrança ou outra operação.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">14 • Comparação</div><h2>Existem outras ferramentas?</h2>
+ <div class="grid">
+  <div class="card"><div class="tag">NSQ</div><h3>Simples e direto</h3><p>Uma opção para distribuir mensagens entre serviços sem uma estrutura muito complicada.</p></div>
+  <div class="card"><div class="tag">RabbitMQ</div><h3>Mais opções de roteamento</h3><p>Muito usado quando é importante controlar com detalhes para onde cada mensagem vai.</p></div>
+  <div class="card"><div class="tag">Kafka</div><h3>Grandes fluxos de eventos</h3><p>Bastante usado para armazenar e processar grandes volumes de eventos ao longo do tempo.</p></div>
+ </div>
+ <div class="callout">Não existe uma ferramenta melhor para todos os casos. A escolha depende do tamanho do sistema e do que ele precisa fazer.</div>
+ <div class="notes"><b>Fala • 45 segundos</b><br>“NSQ, RabbitMQ e Kafka resolvem problemas relacionados, mas têm propostas diferentes. O NSQ busca simplicidade. RabbitMQ oferece mais recursos para direcionar mensagens. Kafka é muito usado em grandes fluxos de eventos e permite guardar e reler esses dados. A escolha depende da necessidade do projeto.”</div>
+</section>
+
+<section class="slide">
+ <div class="eyebrow">15 • Conclusão</div><h2>Resumindo em uma ideia:</h2>
+ <p style="font-size:clamp(24px,3vw,39px);color:#e8f5ff;max-width:950px;line-height:1.35">O NSQ funciona como um <span class="accent">organizador de recados</span> entre programas.</p>
+ <p>Ele ajuda cada parte de um sistema a receber informações e fazer seu trabalho sem precisar depender de chamadas diretas o tempo todo.</p>
+ <div class="pills"><span class="pill">Comunicação entre sistemas</span><span class="pill">Tarefas em segundo plano</span><span class="pill">Menos dependência direta</span></div>
+ <div class="callout"><strong>Obrigado!</strong> Alguma pergunta?</div>
+ <div class="notes"><b>Fala • 25 segundos</b><br>“Para resumir: o NSQ é como um organizador de recados entre programas. Ele ajuda sistemas diferentes a trabalharem juntos sem ficarem presos uns aos outros. Obrigado pela atenção! Estou à disposição para perguntas.”</div>
+</section>
+
+<section class="slide refs">
+ <div class="eyebrow">Referências</div><h2>De onde vieram as informações?</h2>
+ <ul>
+  <li><a href="https://nsq.io/" target="_blank" rel="noopener">NSQ — site oficial</a></li>
+  <li><a href="https://nsq.io/overview/design.html" target="_blank" rel="noopener">Documentação — como o NSQ funciona</a></li>
+  <li><a href="https://nsq.io/overview/features_and_guarantees.html" target="_blank" rel="noopener">Documentação — recursos e garantias</a></li>
+  <li><a href="https://nsq.io/components/nsqd.html" target="_blank" rel="noopener">Documentação — componente nsqd</a></li>
+  <li><a href="https://nsq.io/components/nsqlookupd.html" target="_blank" rel="noopener">Documentação — componente nsqlookupd</a></li>
+  <li><a href="https://github.com/nsqio/nsq" target="_blank" rel="noopener">Código-fonte do projeto no GitHub</a></li>
+ </ul>
+ <p style="font-size:13px">Os links oficiais permitem consultar detalhes técnicos e configurações.</p>
+ <div class="notes"><b>Fala • 10 segundos</b><br>“Estas são as referências utilizadas, principalmente a documentação oficial do NSQ.”</div>
+</section>
+</main>
+<div class="footer"><span>NSQ / ISAAC CARVALHO DA MOTA</span><div class="controls"><button class="ctrl" id="notesBtn">Notas</button><button class="ctrl" id="prev">←</button><span class="counter" id="counter">01 / 17</span><button class="ctrl" id="next">→</button></div></div><div class="progress" id="progress"></div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];let index=0;
+function show(n){index=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===index));document.getElementById('counter').textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');document.getElementById('progress').style.width=((index+1)/slides.length*100)+'%'}
+function notes(){let el=slides[index].querySelector('.notes');if(el)el.classList.toggle('show')}
+document.getElementById('next').onclick=()=>show(index+1);document.getElementById('prev').onclick=()=>show(index-1);document.getElementById('notesBtn').onclick=notes;
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();show(index+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(index-1)}if(e.key.toLowerCase()==='n')notes();if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
+document.getElementById('run').onclick=()=>{let s=document.getElementById('status'),l=document.getElementById('log');s.textContent='● MENSAGEM ENVIADA';l.textContent='[1] A loja avisou: pedido criado…';setTimeout(()=>l.textContent+='  [2] O NSQ recebeu o recado…',650);setTimeout(()=>l.textContent+='  [3] O estoque atualizou a quantidade…',1350);setTimeout(()=>{l.textContent+='  [4] A confirmação foi enviada ao cliente.';s.textContent='● TAREFAS CONCLUÍDAS'},2100)};
+document.getElementById('reset').onclick=()=>{document.getElementById('status').textContent='● AGUARDANDO';document.getElementById('log').textContent='Aguardando uma compra…'};show(0);
+</script></body></html>
