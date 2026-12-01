@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101b">
+  <meta name="description" content="Simulador de replay de partida com eventos processados pelo NSQ.">
+  <title>Overtime Replay — Match Event Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Overtime Replay início">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span class="brand-copy"><strong>OVERTIME</strong><small>REPLAY SYSTEM</small></span>
+      </a>
+      <div class="topbar-center">
+        <span class="live-dot"></span>
+        <span>SIMULADOR DE PARTIDA</span>
+        <span class="top-divider"></span>
+        <span class="mono">EVENT DRIVEN / NSQ</span>
+      </div>
+      <div class="topbar-right">
+        <span class="network-label">BROKER</span>
+        <span id="nsq-pill" class="nsq-pill connecting"><i></i><span id="nsq-status">CONECTANDO</span></span>
+        <a class="admin-link" href="http://localhost:4171" target="_blank" rel="noreferrer">NSQ ADMIN ↗</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="arena-hero">
+        <img class="arena-art" src="/arena.svg" alt="" aria-hidden="true">
+        <div class="arena-shade"></div>
+        <div class="hero-topline">
+          <div class="match-kicker"><span class="kicker-square"></span> RANKED / SOCAR 3V3</div>
+          <div class="match-meta"><span id="arena-name">NEO TOKYO</span><span class="meta-separator">/</span><span>FINAL · SÉRIE ÚNICA</span></div>
+        </div>
+        <div class="scoreboard">
+          <div class="score-team blue-team">
+            <div class="team-crest blue-crest"><span>A</span><i></i></div>
+            <div class="team-name-block"><small>BLUE SQUAD</small><strong id="blue-name">AERIAL ACES</strong><span class="team-record">ISAAC · COMET · PULSE</span></div>
+          </div>
+          <div class="score-center">
+            <div class="scoreline"><strong id="blue-score">0</strong><span>:</span><strong id="orange-score">0</strong></div>
+            <div class="clock-wrap"><span class="clock-pulse"></span><span id="match-clock">05:00</span></div>
+            <div class="match-state" id="match-state">AGUARDANDO KICKOFF</div>
+          </div>
+          <div class="score-team orange-team">
+            <div class="team-name-block align-right"><small>ORANGE SQUAD</small><strong id="orange-name">ORBITAL STRIKERS</strong><span class="team-record">NOVA · BLITZ · ECHO</span></div>
+            <div class="team-crest orange-crest"><span>O</span><i></i></div>
+          </div>
+        </div>
+        <div class="hero-bottomline">
+          <div class="match-progress"><span id="progress-fill"></span></div>
+          <div class="progress-label"><span>MATCH PROGRESS</span><span id="progress-text">0% · 5:00 LEFT</span></div>
+          <div class="boost-display"><span>BOOST</span><div class="boost-cells"><i></i><i></i><i></i><i></i><i></i></div><b>68</b></div>
+        </div>
+      </section>
+
+      <section class="content-grid">
+        <div class="main-column">
+          <section class="panel control-panel">
+            <div class="panel-heading">
+              <div><span class="section-index">01</span><div><h2>SIMULAR JOGADA</h2><p>Registre uma ação e acompanhe o evento no NSQ.</p></div></div>
+              <span class="panel-tag"><i></i> AÇÃO DO JOGADOR</span>
+            </div>
+            <div class="action-controls">
+              <label class="select-wrap"><span>EQUIPE</span><select id="team-select"><option value="blue">BLUE SQUAD</option><option value="orange">ORANGE SQUAD</option></select><b>⌄</b></label>
+              <label class="select-wrap"><span>JOGADOR</span><select id="player-select"></select><b>⌄</b></label>
+              <div class="action-grid">
+                <button class="action-card kickoff-action" data-action="kickoff"><span class="action-icon">⚑</span><strong>KICKOFF</strong><small>START MATCH</small><kbd>00</kbd></button>
+                <button class="action-card shot-action" data-action="shot"><span class="action-icon">↗</span><strong>CHUTE</strong><small>FINALIZAÇÃO</small><kbd>01</kbd></button>
+                <button class="action-card save-action" data-action="save"><span class="action-icon">◈</span><strong>DEFESA</strong><small>SAVE</small><kbd>02</kbd></button>
+                <button class="action-card goal-action" data-action="goal"><span class="action-icon">✦</span><strong>GOL</strong><small>GOAL SCORED</small><kbd>03</kbd></button>
+                <button class="action-card assist-action" data-action="assist"><span class="action-icon">⌁</span><strong>ASSISTÊNCIA</strong><small>SETUP</small><kbd>04</kbd></button>
+                <button class="action-card demo-action" data-action="demo"><span class="action-icon">✹</span><strong>DEMOLIÇÃO</strong><small>DEMO</small><kbd>05</kbd></button>
+              </div>
+              <div class="control-footer">
+                <span class="control-hint"><i>i</i> Comece pelo <b>KICKOFF</b>; o relógio conta tempo real. Avance 30s para demonstrar mais rápido.</span>
+                <div class="control-buttons"><button id="advance-button" class="text-button" disabled>AVANÇAR +30S</button><button id="reset-button" class="text-button">RESET MATCH</button><button id="demo-button" class="demo-button"><span>▶</span> RODAR DEMO</button></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel timeline-panel">
+            <div class="panel-heading timeline-heading">
+              <div><span class="section-index">02</span><div><h2>REPLAY TIMELINE</h2><p>Eventos recebidos pelo consumidor timeline.</p></div></div>
+              <div class="timeline-counter"><b id="event-count">00</b><span>EVENTOS</span></div>
+            </div>
+            <div class="timeline-track"><span id="timeline-progress"></span></div>
+            <div id="timeline-list" class="timeline-list">
+              <div class="empty-state"><span class="empty-ball">◉</span><strong>ARE YOU READY?</strong><span>Registre a primeira jogada para iniciar o replay.</span></div>
+            </div>
+            <div class="timeline-footer"><span><i class="legend-dot blue-legend"></i> BLUE SQUAD <i class="legend-dot orange-legend"></i> ORANGE SQUAD</span><span>ORDENADO POR SEQUÊNCIA DO EVENTO</span></div>
+          </section>
+        </div>
+
+        <aside class="side-column">
+          <section class="panel stats-panel">
+            <div class="side-heading"><div><span class="section-index">03</span><h2>PARTIDA</h2></div><span class="live-badge"><i></i> AO VIVO</span></div>
+            <div class="stat-rows">
+              <div class="stat-row"><span><i class="stat-icon">◎</i> GOLS</span><strong><b id="blue-goals">0</b><em>:</em><b id="orange-goals">0</b></strong></div>
+              <div class="stat-row"><span><i class="stat-icon">↗</i> CHUTES</span><strong><b id="blue-shots">0</b><em>:</em><b id="orange-shots">0</b></strong></div>
+              <div class="stat-row"><span><i class="stat-icon">◈</i> DEFESAS</span><strong><b id="blue-saves">0</b><em>:</em><b id="orange-saves">0</b></strong></div>
+              <div class="stat-row"><span><i class="stat-icon">⌁</i> ASSISTÊNCIAS</span><strong><b id="blue-assists">0</b><em>:</em><b id="orange-assists">0</b></strong></div>
+            </div>
+            <div class="possession"><div><span>EVENTOS NO REPLAY</span><strong id="broker-count">00</strong></div><div class="possession-bar"><i id="blue-possession"></i><i id="orange-possession"></i></div><small><span>BLUE</span><span>ORANGE</span></small></div>
+          </section>
+
+          <section class="panel pipeline-panel">
+            <div class="side-heading"><div><span class="section-index">04</span><h2>EVENT PIPELINE</h2></div><span class="pipeline-live">NSQ</span></div>
+            <div class="pipeline-flow">
+              <div class="pipeline-node"><i class="node-icon browser-icon">⌘</i><div><strong>WEB APP</strong><small>Publicador de jogadas</small></div><span class="node-state" id="publisher-state">●</span></div>
+              <div class="pipeline-connector"><i></i><span>HTTP / TCP</span><i></i></div>
+              <div class="pipeline-node"><i class="node-icon nsq-icon">N</i><div><strong>NSQD</strong><small>Topic: match-events</small></div><span class="node-state" id="broker-state">●</span></div>
+              <div class="pipeline-branches"><span></span><span></span></div>
+              <div class="consumer-pair">
+                <div class="consumer-node"><span class="consumer-light" id="timeline-state"></span><strong>TIMELINE</strong><small>Channel</small></div>
+                <div class="consumer-node"><span class="consumer-light" id="statistics-state"></span><strong>STATS</strong><small>Channel</small></div>
+              </div>
+            </div>
+          </section>
+          <section class="panel explain-panel">
+            <div class="side-heading"><div><span class="section-index">05</span><h2>POR QUE USAR NSQ?</h2></div></div>
+            <p>A aplicação publica cada jogada uma vez. O NSQ entrega uma cópia para cada canal, sem a tela precisar atualizar o replay e as estatísticas diretamente.</p>
+            <div class="consumer-explanations">
+              <div><i class="blue-consumer"></i><span><b>TIMELINE</b><small>recebe e ordena as jogadas do replay</small></span></div>
+              <div><i class="orange-consumer"></i><span><b>STATISTICS</b><small>conta gols, chutes, defesas e assistências</small></span></div>
+            </div>
+            <div class="metric-note"><b>DEPTH 0</b> = nenhuma mensagem aguardando. <b>MESSAGES</b> no NSQ Admin é acumulado desde o início do broker; o contador do replay vale só para a partida atual.</div>
+          </section>
+          <div class="disclaimer"><span>✦</span><p>Projeto acadêmico independente, inspirado em jogos de futebol com carros. Não afiliado à Rocket League ou à Psyonix.</p></div>
+        </aside>
+      </section>
+    </main>
+    <footer class="footer"><span>OVERTIME REPLAY <i>·</i> NSQ EVENT DEMO</span><span>ISAAC CARVALHO DA MOTA <i>·</i> 202410004585</span><span class="footer-right">LOCAL ARENA <i></i> BUILD 01.01</span></footer>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
